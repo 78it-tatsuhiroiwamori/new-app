@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>S-in管理</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* VOICE work: a launch team's ledger, dense, calm, exact
+   IDEA a launch control board: countdown, go/no-go conditions, phase track
+   PICTURE the S-in countdown beside the condition meters, the phase track beneath
+   COLOUR ice #dff1f7 band, ink #06222e, hot pink #ff2e7e for late and primary; night #06222e
+   TYPE Space Grotesk for figures + Noto Sans JP for everything else
+   LAYOUT laptop: band with countdown left and conditions right, phase track, lists in columns; phone: all stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ink:light-dark(#06222e,#e4f2f7);--mute:light-dark(#4a626d,#9db7c1);--line:light-dark(#d3e3e9,#1f4655);--ice:light-dark(#dff1f7,#0b3242);--panel:light-dark(#ffffff,#0a2b38);--pink:#ff2e7e;--pinkd:light-dark(#c80d57,#ff74a8);--blue:light-dark(#1b679b,#72bdef);--teal:light-dark(#08787a,#5fd0cf);--amber:light-dark(#8f5a00,#f2b84b);--ok:light-dark(#2b7347,#82d6a2)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.num{font-family:"Space Grotesk","Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums}
+a{color:var(--blue)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.top{background:var(--ice);padding:12px max(4vw,16px) 0}
+.bar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;max-width:1240px;margin:0 auto}
+.brand{font:700 21px/1 "Space Grotesk","Noto Sans JP",sans-serif;color:var(--ink);text-decoration:none;letter-spacing:-.01em}
+.bar select{width:auto;max-width:18em}
+.bar .pri{margin-left:auto}
+.tabs{display:flex;gap:2px;max-width:1240px;margin:10px auto 0;overflow-x:auto}
+.tabs a{flex:none;padding:10px 16px;color:var(--ink);text-decoration:none;border-radius:10px 10px 0 0;font-weight:500;font-size:15px}
+.tabs a.on{background:var(--bg);font-weight:700}
+main{max-width:1240px;margin:0 auto;padding:20px max(4vw,16px) 72px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-decoration:none;cursor:pointer;font-weight:500;font-size:15px;white-space:nowrap}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--pink);border-color:var(--pink);color:#fff}
+.btn.sm{min-height:34px;padding:4px 10px;font-size:14px}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--blue)}
+.btn.danger{color:var(--pinkd)}
+.btn:disabled{opacity:.45;cursor:default;border-color:var(--line)}
+input,select,textarea{font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);min-height:44px;width:100%}
+input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--ink)}
+textarea{min-height:140px;resize:vertical;line-height:1.65}
+.fl{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:500}
+.fl>*{color:var(--ink);font-weight:400}
+h1{font-size:clamp(24px,3.2vw,34px);line-height:1.2;margin:0 0 14px;letter-spacing:-.01em;text-wrap:balance}
+h2{font-size:18px;margin:0;line-height:1.35}
+h3{font-size:16px;margin:0 0 6px}
+p{margin:0 0 8px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.ph{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.ph .n{color:var(--mute);font-size:14px}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(18px,3vw,40px);background:var(--ice);border-radius:16px;padding:clamp(18px,3vw,32px)}
+.lab{margin:0;font-weight:700}
+.big{font:700 clamp(72px,11vw,132px)/.95 "Space Grotesk",sans-serif;letter-spacing:-.04em;margin:6px 0 4px}
+.big small{font:700 22px/1 "Noto Sans JP",sans-serif;margin-left:6px;letter-spacing:0}
+.def{color:var(--mute);font-size:14px;margin:12px 0 0;max-width:34em}
+.ch{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px}
+.ch .num{font-size:18px}
+.ch b{font-size:36px;line-height:1}
+.crow{display:grid;grid-template-columns:26px minmax(0,1fr) minmax(56px,150px) 3.4em;gap:10px;align-items:center;padding:9px 0;border-top:1px solid color-mix(in srgb,var(--ink) 14%,transparent);color:var(--ink);text-decoration:none;font-size:15px}
+.ck{width:24px;height:24px;border-radius:6px;border:2px solid var(--ink);display:grid;place-items:center;font-weight:700;font-size:14px;line-height:1}
+.ck.on{background:var(--ink);color:var(--ice)}
+.meter{height:10px;border-radius:5px;background:color-mix(in srgb,var(--ink) 13%,transparent);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--ink);border-radius:5px}
+.cp{text-align:right;font-size:14px;white-space:nowrap}
+.steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:18px 0 22px}
+.step{padding:8px 4px 0;border-top:6px solid var(--line);font-size:13px;color:var(--mute)}
+.step.past{border-color:var(--ink)}
+.step.cur{border-color:var(--pink);color:var(--ink)}
+.step b{display:block;font-size:15px;color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:16px;align-items:start}
+.irow{display:grid;grid-template-columns:4.2em minmax(0,1fr) auto;gap:4px 10px;align-items:baseline;padding:9px 0;border-top:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:15px}
+.it{display:block;font-weight:500;line-height:1.45}
+.im{display:flex;gap:8px;align-items:center;margin-top:3px}
+.irow:hover .it{text-decoration:underline}
+.key{color:var(--mute);font-size:13px;white-space:nowrap}
+.chip{display:inline-block;font-size:12px;font-weight:700;line-height:1.5;padding:1px 8px;border-radius:999px;white-space:nowrap;border:1px solid currentColor}
+.t-task{color:var(--blue)}
+.t-topic{color:var(--teal)}
+.t-approval{color:var(--pinkd)}
+.t-question{color:var(--amber)}
+.s0{color:var(--mute)}
+.s1{color:var(--blue)}
+.s2{color:var(--amber)}
+.s3{color:var(--ok)}
+.late{color:var(--pinkd);font-weight:700}
+.who{font-size:13px;color:var(--mute);white-space:nowrap}
+.due{text-align:right;font-size:14px;white-space:nowrap}
+.acts{list-style:none;margin:0;padding:0}
+.acts li{padding:8px 0 8px 10px;border-top:1px solid var(--line);font-size:14px;border-left:3px solid transparent}
+.acts li.mine{border-left-color:var(--pink)}
+.when{color:var(--mute);font-size:13px;margin-right:6px;white-space:nowrap}
+.tag{display:inline-block;margin-left:6px;font-size:12px;font-weight:700;color:#fff;background:var(--pink);border-radius:999px;padding:0 8px}
+.empty{color:var(--mute);font-size:14px;padding:8px 0;margin:0}
+.hours{display:flex;gap:28px;flex-wrap:wrap}
+.hours div{display:grid}
+.hours b{font:700 34px/1.1 "Space Grotesk",sans-serif}
+.hours span{font-size:13px;color:var(--mute)}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:8px;margin-bottom:12px}
+.sum{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-bottom:6px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}
+th{font-size:13px;color:var(--mute);font-weight:500;white-space:nowrap}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:color-mix(in srgb,var(--ice) 70%,transparent)}
+td.nw{white-space:nowrap}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;align-items:start}
+.props{display:grid;gap:12px;align-content:start;background:var(--ice);border-radius:12px;padding:16px}
+.props .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.hd{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.title-in{font-size:clamp(20px,2.6vw,28px);font-weight:700;padding:8px 10px}
+.meta{font-size:13px;color:var(--mute);margin:8px 0 0}
+.saverow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0 24px}
+.dirty{font-size:13px;color:var(--pinkd);font-weight:700}
+.cm{border-top:1px solid var(--line);padding:12px 0}
+.cm.best{border:2px solid var(--ok);border-radius:10px;padding:12px;margin:8px 0}
+.cmh{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-bottom:4px}
+.cmh b{color:var(--ink);font-size:14px}
+.txt{white-space:pre-wrap;overflow-wrap:anywhere}
+.cond{margin-bottom:14px}
+.condh{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
+.condh .meter{margin-top:8px}
+.links{display:grid;gap:2px;margin-top:10px}
+.lk{display:grid;grid-template-columns:4.4em minmax(0,1fr) auto auto;gap:8px;align-items:center;font-size:14px;padding:4px 0;border-top:1px solid var(--line)}
+.lk a{color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>input,.row>select{flex:1 1 12em;width:auto}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.sec{margin-bottom:16px}
+.sec .txt{margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.pill{display:inline-flex;align-items:center;gap:4px;background:var(--ice);border-radius:999px;padding:2px 4px 2px 12px;font-size:14px}
+.pill button{border:0;background:none;cursor:pointer;min-height:32px;min-width:32px;color:var(--mute);font-size:16px}
+.mem{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:15px}
+.note{background:var(--ice);border-radius:10px;padding:10px 14px;font-size:14px;margin:0 0 16px}
+.note.warn{background:color-mix(in srgb,var(--pink) 16%,var(--bg))}
+.modal{position:fixed;inset:0;background:rgb(0 0 0/.45);display:grid;place-items:center;padding:16px;z-index:20}
+.dlg{background:var(--panel);border-radius:14px;padding:22px;max-width:440px;width:100%}
+.dlg .row{justify-content:flex-end;margin-top:16px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30;max-width:calc(100% - 32px)}
+#toast.on{opacity:1}
+@media(max-width:860px){.hero,.detail{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+.steps{grid-template-columns:repeat(3,minmax(0,1fr))}
+.crow{grid-template-columns:26px minmax(0,1fr) 3em;row-gap:6px}
+.crow .meter{grid-column:2/3;grid-row:2}
+.bar .pri{margin-left:0}
+.stack thead{display:none}
+.stack tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}
+.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;font-size:14px}
+.stack td::before{content:attr(data-l);color:var(--mute);font-size:13px;flex:none}
+.stack td:empty{display:none}
+.lk{grid-template-columns:4em minmax(0,1fr) auto}
+.lk .chip{display:none}
+}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<div id="app"><main><p class="empty">読み込み中…</p></main></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+const TYPES={task:'タスク',topic:'トピック',approval:'承認',question:'質問'};
+const STATUS=['未着手','進行中','確認待ち','完了'];
+const PHASES=['アイデア','サービス内容','決裁','S-in準備','S-in','運用'];
+const PRIO={high:'高',mid:'中',low:'低'};
+const FIELDS=[['overview','概要'],['plans','プラン・価格'],['scope','提供範囲（できること・できないこと）'],['sales','売り方'],['ops','体制・運用'],['approval','決裁の条件']];
+const LABEL={title:'件名',type:'種類',status:'状態',assignee:'担当',due:'期限',start:'開始日',phase:'フェーズ',cat:'カテゴリ',prio:'優先度',hours:'見込み時間',body:'内容',decision:'決まったこと'};
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const linkify=v=>esc(v).replace(/https:\/\/[^\s<&"']+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{if(!s||!/^\d{4}-\d{2}-\d{2}$/.test(s))return null;const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const today=()=>ymd(new Date());
+const dayDiff=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const md=s=>{const d=pd(s);return d?(d.getMonth()+1)+'/'+d.getDate():''};
+const longDate=s=>{const d=pd(s);return d?`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日（${'日月火水木金土'[d.getDay()]}）`:''};
+const rid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+const rel=ms=>{if(!ms)return'';const m=Math.floor((Date.now()-ms)/6e4);if(m<1)return'たった今';if(m<60)return m+'分前';if(m<1440)return Math.floor(m/60)+'時間前';const d=new Date(ms);return(d.getMonth()+1)+'/'+d.getDate()};
+const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('sin.'+k));localStorage.setItem('sin.'+k,JSON.stringify(v))}catch{return null}};
+
+const S={db:null,user:null,me:null,mock:false,ro:false,nodb:false,slow:false,services:[],sid:null,issues:[],comments:[],conds:[],acts:[],names:{},asked:new Set(),loaded:{},draft:null,cdraft:'',edit:null,confirm:null,exportText:'',unsub:[],
+f:Object.assign({type:'',status:'open',as:'',cat:'',phase:'',q:'',sort:'due'},ls('f')||{})};
+
+const svc=()=>S.services.find(s=>s.id===S.sid);
+const key=i=>((svc()&&svc().key)||'NO')+'-'+i.no;
+const members=()=>(svc()&&svc().members)||[];
+const mname=k=>k==='all'?'全員':k?(members().find(m=>m.k===k)||{}).name||'（不明）':'未定';
+const myK=()=>(members().find(m=>m.uid&&m.uid===S.me)||{}).k||'';
+const uname=u=>u===S.me&&S.me?'あなた':(S.names[u]||'メンバー');
+const byDue=(a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||a.no-b.no;
+const condsSorted=()=>[...S.conds].sort((a,b)=>(a.order||0)-(b.order||0));
+const prog=c=>{const xs=(c.issues||[]).map(id=>S.issues.find(i=>i.id===id)).filter(Boolean);const d=xs.filter(i=>i.status===3).length;return{xs,d,n:xs.length,pct:xs.length?Math.round(d/xs.length*100):0}};
+const typeChip=t=>`<span class="chip t-${esc(t)}">${esc(TYPES[t]||t)}</span>`;
+const statChip=s=>`<span class="chip s${+s||0}">${esc(STATUS[s]||'')}</span>`;
+const isLate=i=>i.status!==3&&i.due&&i.due<today();
+
+function needNames(ids){
+  const want=[...new Set(ids.filter(u=>u&&u!==S.me&&!S.asked.has(u)))];
+  if(!want.length||!S.user||!S.user.profiles)return;
+  want.forEach(u=>S.asked.add(u));
+  S.user.profiles(want).then(ps=>{for(const u of want)S.names[u]=(ps&&ps[u]&&ps[u].name)||'';render()}).catch(()=>{});
+}
+
+/* ---------- データ ---------- */
+const col=n=>S.db.collection('services/'+S.sid+'/'+n);
+async function W(fn,ok){
+  if(S.ro){toast('この表示では書き込めません');return false}
+  try{await fn();if(ok)toast(ok);return true}
+  catch(e){console.error(e);const c=e&&e.code;toast(c==='invalid_argument'?'書き込めませんでした。共有設定で「コントリビューター」以上の権限が必要です':c==='quota_exceeded'?'保存できる件数の上限に達しました。古い記録を消してください':'保存できませんでした。もう一度試してください');return false}
+}
+function log(kind,iss,text,extra){return col('acts').add(Object.assign({at:Date.now(),by:S.me||'',kind,issue:iss?iss.id:'',no:iss?iss.no:0,title:iss?iss.title:'',text:text||''},extra||{})).catch(()=>{})}
+function subServices(){
+  S.t=setTimeout(()=>{if(!S.loaded.services){S.slow=true;render()}},10000);
+  S.db.collection('services').onSnapshot(q=>{
+    S.services=q.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(a.at||0)-(b.at||0));
+    if(!q.metadata.fromCache){S.loaded.services=true;S.slow=false;clearTimeout(S.t)}
+    if(!S.sid||!S.services.some(s=>s.id===S.sid)){const saved=ls('sid');const s=S.services.find(x=>x.id===saved)||S.services[0];switchSvc(s?s.id:null,true)}
+    render();
+  },e=>{S.err=e.code;S.loaded.services=true;clearTimeout(S.t);render()});
+}
+function switchSvc(id,quiet){
+  S.unsub.forEach(u=>u());S.unsub=[];S.sid=id;S.issues=[];S.comments=[];S.conds=[];S.acts=[];S.loaded={services:S.loaded.services};S.draft=null;S.edit=null;
+  if(!id)return;
+  ls('sid',id);
+  const on=(n,q,map)=>S.unsub.push(q.onSnapshot(s=>{S[n]=s.docs.map(d=>Object.assign({id:d.id},d.data()));if(map)map();S.loaded[n]=true;render()},e=>{S.loaded[n]=true;S.err=e.code;render()}));
+  on('issues',col('issues'));
+  on('comments',col('comments'));
+  on('conds',col('conds'));
+  on('acts',col('acts').orderBy('at','desc').limit(60));
+  if(!quiet)render();
+}
+
+/* ---------- 画面の外枠 ---------- */
+function route(){
+  const h=decodeURIComponent(location.hash.slice(1));
+  const m=h.match(/^([A-Za-z]+)-(\d+)$/);
+  if(m)return{v:'issue',no:+m[2]};
+  if(['list','sin','service','setup','new'].includes(h))return{v:h};
+  return{v:'home'};
+}
+function render(){
+  const ae=document.activeElement,fid=ae&&ae.id;let ss=null,se=null;try{ss=ae.selectionStart;se=ae.selectionEnd}catch{}
+  const sy=scrollY;
+  $('#app').innerHTML=shell();
+  if(fid){const el=document.getElementById(fid);if(el&&el!==document.activeElement){el.focus({preventScroll:true});try{if(ss!=null)el.setSelectionRange(ss,se)}catch{}}}
+  if(Math.abs(scrollY-sy)>2)scrollTo(0,sy);
+}
+function shell(){
+  const r=route(),s=svc();
+  const tabs=[['home','ホーム'],['list','課題'],['sin','S-inの条件'],['service','サービス内容'],['setup','設定']];
+  const cur=r.v==='issue'||r.v==='new'?'list':r.v;
+  let body;
+  if(S.nodb)body=`<div class="note warn"><b>データの置き場につながっていません。</b> claude.aiにサインインした状態で、共有されたページから開いてください。</div>`;
+  else if(!S.loaded.services)body=S.slow?`<div class="note warn">データにまだつながりません。通信の状態を確かめて、しばらく待ってください。</div>`:`<p class="empty">読み込み中…</p>`;
+  else if(!s)body=vFirst();
+  else body=({home:vHome,list:vList,sin:vSin,service:vService,setup:vSetup,issue:vIssue,new:vNew}[r.v])(s,r);
+  const notes=(S.mock?`<div class="note">お試し表示です。データはこのブラウザの中にだけ保存されます。</div>`:'')+(S.ro?`<div class="note">閲覧だけできます。書き込むには、共有設定で「コントリビューター」以上の権限をもらってください。</div>`:'');
+  return `<header class="top"><div class="bar"><a class="brand" href="#home">S-in管理</a>
+${S.services.length?`<select id="svcSel" aria-label="サービスを切り替える">${S.services.map(x=>`<option value="${esc(x.id)}"${x.id===S.sid?' selected':''}>${esc(x.name)}</option>`).join('')}</select>`:''}
+${s?`<a class="btn pri" href="#new">＋ 課題を追加</a>`:''}</div>
+<nav class="tabs" aria-label="画面">${tabs.map(([h,t])=>`<a href="#${h}"${cur===h?' class="on" aria-current="page"':''}>${t}</a>`).join('')}</nav></header>
+<main>${notes}${body}</main>${S.confirm?`<div class="modal" role="dialog" aria-modal="true"><div class="dlg"><p>${esc(S.confirm.msg)}</p><p class="hint">削除しても「最近の動き」に記録が残ります。元には戻せません。</p><div class="row"><button class="btn" data-act="cf-no" id="cfNo">やめる</button><button class="btn pri" data-act="cf-yes">削除する</button></div></div></div>`:''}`;
+}
+function vFirst(){
+  return `<h1>最初のサービスを登録する</h1><div class="panel" style="max-width:560px"><p>管理したいサービスの名前と、課題番号の頭につける記号（英字）を決めてください。</p>${svcForm()}</div>`;
+}
+function svcForm(){
+  return `<div class="row" style="margin-top:8px"><input id="nsName" placeholder="サービス名" aria-label="サービス名"><input id="nsKey" placeholder="記号（例：AI）" aria-label="課題番号の記号" style="flex:0 1 9em"><button class="btn pri" data-act="svc-add">追加</button></div>`;
+}
+
+/* ---------- ホーム ---------- */
+function irow(i){
+  return `<a class="irow" href="#${esc(key(i))}"><span class="key num">${esc(key(i))}</span><span><span class="it">${esc(i.title)}</span><span class="im">${typeChip(i.type)}<span class="who">${esc(i.type==='question'?'':mname(i.assignee))}</span></span></span><span class="due num${isLate(i)?' late':''}">${esc(md(i.due))}</span></a>`;
+}
+function actText(a){
+  const p={create:'が追加',update:'が更新',status:'が状態を変更',comment:'がコメント',resolve:'が解決にした',delete:'が削除',cond:'がS-inの条件を更新',service:'がサービス内容を更新',setup:'が設定を変更'}[a.kind]||'が更新';
+  const it=a.no?(a.kind==='delete'?` ${esc((svc().key||'')+'-'+a.no)} ${esc(a.title)}`:` <a href="#${esc((svc().key||'')+'-'+a.no)}">${esc((svc().key||'')+'-'+a.no)} ${esc(a.title)}</a>`):'';
+  return `<b>${esc(uname(a.by))}</b>${p}${it}${a.text?`<span class="hint" style="display:block;margin:2px 0 0">${esc(a.text)}</span>`:''}`;
+}
+const mineAct=a=>a.by!==S.me&&((myK()&&a.toK===myK())||(S.me&&a.toU===S.me));
+function actList(n){
+  const xs=S.acts.slice(0,n);needNames(xs.map(a=>a.by));
+  if(!xs.length)return`<p class="empty">まだ動きはありません。</p>`;
+  return `<ul class="acts">${xs.map(a=>`<li class="${mineAct(a)?'mine':''}"><span class="when num">${esc(rel(a.at))}</span>${actText(a)}${mineAct(a)?'<span class="tag">あなた宛て</span>':''}</li>`).join('')}</ul>`;
+}
+function vHome(s){
+  const t=today(),left=s.sinDate?dayDiff(t,s.sinDate):null;
+  const conds=condsSorted(),done=conds.filter(c=>c.done).length;
+  const open=S.issues.filter(i=>i.status!==3&&i.type!=='question');
+  const late=open.filter(i=>i.due&&i.due<t).sort(byDue);
+  const soon=open.filter(i=>i.due&&i.due>=t&&dayDiff(t,i.due)<=7).sort(byDue);
+  const topics=S.issues.filter(i=>i.type==='topic'&&i.status!==3).sort(byDue);
+  const qs=S.issues.filter(i=>i.type==='question'&&i.status!==3);
+  const total=S.issues.reduce((a,i)=>a+(+i.hours||0),0),rest=S.issues.filter(i=>i.status!==3).reduce((a,i)=>a+(+i.hours||0),0);
+  const ph=+s.phase||0;
+  const mine=S.acts.filter(mineAct).length;
+  return `<section class="hero">
+<div><p class="lab">${esc(s.name)}　S-inまで</p>
+<p class="big num">${left==null?'—':left>0?left:left===0?'0':'済'}<small>${left==null?'':left>0?'日':left===0?'日・今日':''}</small></p>
+<p>${s.sinDate?esc(longDate(s.sinDate)):'S-in日は設定で決めます'}</p>
+${s.sinDef?`<p class="def">S-inとは：${esc(s.sinDef)}</p>`:''}</div>
+<div><div class="ch"><h2>S-inの条件</h2><span class="num"><b>${done}</b> / ${conds.length} そろった</span></div>
+${conds.length?conds.map(c=>{const p=prog(c);return`<a class="crow" href="#sin"><span class="ck${c.done?' on':''}" aria-label="${c.done?'そろった':'まだ'}">${c.done?'✓':''}</span><span>${esc(c.title)}</span><span class="meter" title="つないだ課題の完了"><i style="width:${p.pct}%"></i></span><span class="cp num">${p.d}/${p.n}</span></a>`}).join(''):`<p class="empty">条件はまだありません。「S-inの条件」で足してください。</p>`}
+</div></section>
+<div class="steps" aria-label="フェーズの進み">${PHASES.map((p,k)=>{const xs=S.issues.filter(i=>(+i.phase||0)===k);return`<div class="step${k<ph?' past':k===ph?' cur':''}"><b>${p}</b>${k===ph?'いまここ・':''}<span class="num">${xs.filter(i=>i.status===3).length}/${xs.length}</span>件完了</div>`}).join('')}</div>
+<div class="grid">
+<section class="panel"><div class="ph"><h2>期限切れ</h2><span class="n num${late.length?' late':''}">${late.length}件</span></div>${late.length?late.map(irow).join(''):'<p class="empty">期限切れはありません。</p>'}
+<div class="ph" style="margin-top:18px"><h2>期限が近いもの（7日以内）</h2><span class="n num">${soon.length}件</span></div>${soon.length?soon.map(irow).join(''):'<p class="empty">7日以内の期限はありません。</p>'}</section>
+<section class="panel"><div class="ph"><h2>未決のトピック</h2><span class="n num">${topics.length}件</span></div>${topics.length?topics.map(irow).join(''):'<p class="empty">未決のトピックはありません。</p>'}
+${qs.length?`<div class="ph" style="margin-top:18px"><h2>未解決の質問</h2><span class="n num">${qs.length}件</span></div>${qs.map(irow).join('')}`:''}</section>
+<section class="panel"><div class="ph"><h2>最近の動き</h2><span class="n">${mine?`<span class="tag" style="margin:0">あなた宛て ${mine}</span>`:''}</span></div>${actList(12)}</section>
+<section class="panel"><div class="ph"><h2>準備の見込み時間</h2></div><div class="hours"><div><b class="num">${fmt(rest)}</b><span>残り（時間）</span></div><div><b class="num">${fmt(total)}</b><span>合計（時間）</span></div><div><b class="num">${total?Math.round((total-rest)/total*100):0}%</b><span>済み</span></div></div><p class="hint">課題の「見込み時間」の合計です。完了した課題の時間を済みとして数えます。</p></section>
+</div>`;
+}
+const fmt=n=>Math.round(n*10)/10;
+
+/* ---------- 課題一覧 ---------- */
+function opts(list,cur,first){return(first?`<option value="">${first}</option>`:'')+list.map(([v,t])=>`<option value="${esc(v)}"${String(cur)===String(v)?' selected':''}>${esc(t)}</option>`).join('')}
+const memberOpts=()=>[['all','全員'],...members().map(m=>[m.k,m.name])];
+function vList(s){
+  const f=S.f,q=f.q.trim().toLowerCase();
+  let xs=S.issues.filter(i=>(!f.type||i.type===f.type)&&(f.status===''||(f.status==='open'?i.status!==3:i.status===+f.status))&&(!f.as||(f.as==='none'?!i.assignee:i.assignee===f.as))&&(!f.cat||i.cat===f.cat)&&(f.phase===''||(+i.phase||0)===+f.phase)&&(!q||[key(i),i.title,i.body,i.decision].join(' ').toLowerCase().includes(q)));
+  const P={high:0,mid:1,low:2};
+  xs.sort({due:byDue,no:(a,b)=>a.no-b.no,upd:(a,b)=>(b.upd||0)-(a.upd||0),prio:(a,b)=>(P[a.prio]??3)-(P[b.prio]??3)||byDue(a,b)}[f.sort]||byDue);
+  const tot=xs.reduce((a,i)=>a+(+i.hours||0),0),rest=xs.filter(i=>i.status!==3).reduce((a,i)=>a+(+i.hours||0),0);
+  return `<h1>課題</h1><div class="filters">
+<input id="f-q" data-f="q" type="search" placeholder="キーワード・番号" value="${esc(f.q)}" aria-label="キーワード">
+<select id="f-type" data-f="type" aria-label="種類">${opts(Object.entries(TYPES),f.type,'種類：すべて')}</select>
+<select id="f-status" data-f="status" aria-label="状態">${opts([['open','完了以外'],...STATUS.map((t,k)=>[k,t])],f.status,'状態：すべて')}</select>
+<select id="f-as" data-f="as" aria-label="担当">${opts([['none','未定'],...memberOpts()],f.as,'担当：すべて')}</select>
+<select id="f-cat" data-f="cat" aria-label="カテゴリ">${opts((s.cats||[]).map(c=>[c,c]),f.cat,'カテゴリ：すべて')}</select>
+<select id="f-phase" data-f="phase" aria-label="フェーズ">${opts(PHASES.map((p,k)=>[k,p]),f.phase,'フェーズ：すべて')}</select>
+<select id="f-sort" data-f="sort" aria-label="並べ替え">${opts([['due','期限が近い順'],['no','番号順'],['upd','更新が新しい順'],['prio','優先度順']],f.sort)}</select>
+</div>
+<div class="sum"><span><b class="num">${xs.length}</b>件（全${S.issues.length}件）</span><span>見込み時間　残り <b class="num">${fmt(rest)}</b> / 合計 <b class="num">${fmt(tot)}</b> 時間</span>${Object.entries(f).some(([k,v])=>k!=='sort'&&v!==(k==='status'?'open':''))?`<button class="btn ghost sm" data-act="f-clear">絞り込みを戻す</button>`:''}</div>
+${xs.length?`<div class="scroll"><table class="stack"><thead><tr><th>番号</th><th>種類</th><th>件名</th><th>状態</th><th>担当</th><th>期限</th><th>カテゴリ</th><th>フェーズ</th></tr></thead><tbody>
+${xs.map(i=>`<tr data-act="open" data-id="${esc(key(i))}"><td class="nw num" data-l="番号"><a href="#${esc(key(i))}">${esc(key(i))}</a></td><td data-l="種類">${typeChip(i.type)}</td><td data-l="件名"><b>${esc(i.title)}</b>${i.prio==='high'?' <span class="chip late">高</span>':''}</td><td data-l="状態">${statChip(i.status)}</td><td class="nw" data-l="担当">${esc(i.type==='question'?'—':mname(i.assignee))}</td><td class="nw num${isLate(i)?' late':''}" data-l="期限">${esc(md(i.due))}</td><td data-l="カテゴリ">${esc(i.cat||'')}</td><td class="nw" data-l="フェーズ">${esc(PHASES[+i.phase||0])}</td></tr>`).join('')}
+</tbody></table></div>`:`<p class="empty">${S.loaded.issues?'条件に合う課題はありません。':'読み込み中…'}</p>`}`;
+}
+
+/* ---------- 課題の詳細・追加 ---------- */
+const EDIT=['title','type','status','assignee','due','start','phase','cat','prio','hours','body','decision'];
+function pick(i){const v={};for(const k of EDIT)v[k]=i[k]??(k==='status'||k==='phase'?0:'');return v}
+function draftFor(i){
+  if(!S.draft||S.draft.id!==i.id)S.draft={id:i.id,dirty:false,v:pick(i)};
+  else if(!S.draft.dirty)S.draft.v=pick(i);
+  return S.draft;
+}
+function form(d,s,isNew){
+  const v=d.v,q=v.type==='question';
+  const deci=v.type==='topic'||v.type==='approval';
+  return `<input id="e-title" class="title-in" data-d="title" value="${esc(v.title)}" placeholder="件名" aria-label="件名">
+<div class="detail" style="margin-top:14px"><div>
+<label class="fl">内容<textarea id="e-body" data-d="body" placeholder="${q?'質問したいことを書いてください':'何をするか、背景、決める材料など'}">${esc(v.body)}</textarea></label>
+${deci?`<label class="fl" style="margin-top:12px">${v.type==='approval'?'承認の結果・条件':'決まったこと'}<textarea id="e-decision" data-d="decision" style="min-height:90px" placeholder="${v.type==='approval'?'承認された内容、付いた条件など':'会議で決まった内容'}">${esc(v.decision)}</textarea></label>`:''}
+<div class="saverow"><button class="btn pri" id="saveBtn" data-act="${isNew?'create':'save'}"${!isNew&&!d.dirty?' disabled':''}>${isNew?'登録する':'保存する'}</button>${isNew?`<a class="btn" href="#list">やめる</a>`:`<span class="dirty" id="dirtyMark">${d.dirty?'保存していない変更があります':''}</span>`}</div>
+</div>
+<div class="props">
+<label class="fl">種類<select id="e-type" data-d="type">${opts(Object.entries(TYPES),v.type)}</select></label>
+<label class="fl">状態<select id="e-status" data-d="status">${opts(STATUS.map((t,k)=>[k,t]),v.status)}</select></label>
+${q?'':`<label class="fl">担当<select id="e-assignee" data-d="assignee">${opts(memberOpts(),v.assignee,'未定')}</select></label>
+<div class="two"><label class="fl">開始日<input id="e-start" type="date" data-d="start" value="${esc(v.start)}"></label><label class="fl">期限<input id="e-due" type="date" data-d="due" value="${esc(v.due)}"></label></div>`}
+<label class="fl">フェーズ<select id="e-phase" data-d="phase">${opts(PHASES.map((p,k)=>[k,p]),v.phase)}</select></label>
+<label class="fl">カテゴリ<select id="e-cat" data-d="cat">${opts((s.cats||[]).map(c=>[c,c]),v.cat,'なし')}</select></label>
+<div class="two"><label class="fl">優先度<select id="e-prio" data-d="prio">${opts(Object.entries(PRIO),v.prio,'なし')}</select></label>
+${q?'':`<label class="fl">見込み時間<input id="e-hours" type="number" min="0" step="0.5" inputmode="decimal" data-d="hours" value="${esc(v.hours)}"></label>`}</div>
+${q?`<p class="hint">質問は担当・期限を持ちません。回答のうち、いちばん良いものを質問した人が選ぶと「完了」になります。</p>`:''}
+</div></div>`;
+}
+function vNew(s){
+  if(!S.draft||S.draft.id!=='new')S.draft={id:'new',dirty:false,v:{title:'',type:'task',status:0,assignee:'',due:'',start:'',phase:+s.phase||0,cat:'',prio:'',hours:'',body:'',decision:''}};
+  return `<h1>課題を追加する</h1>${form(S.draft,s,true)}`;
+}
+function vIssue(s,r){
+  const i=S.issues.find(x=>x.no===r.no);
+  if(!i)return S.loaded.issues?`<p class="empty">この番号の課題は見つかりません。削除されたかもしれません。</p><a class="btn" href="#list">課題の一覧へ</a>`:`<p class="empty">読み込み中…</p>`;
+  const d=draftFor(i);
+  const cs=S.comments.filter(c=>c.issue===i.id).sort((a,b)=>(a.at||0)-(b.at||0));
+  needNames([i.by,...cs.map(c=>c.by)]);
+  const q=i.type==='question',canPick=q&&(!i.by||i.by===S.me);
+  const linked=S.conds.filter(c=>(c.issues||[]).includes(i.id));
+  return `<div class="hd"><a href="#list" class="btn ghost sm">← 課題</a><span class="key num" style="font-size:16px">${esc(key(i))}</span>${typeChip(i.type)}${statChip(i.status)}${linked.map(c=>`<a class="chip" href="#sin" style="color:var(--ink)">S-inの条件：${esc(c.title)}</a>`).join('')}</div>
+${form(d,s,false)}
+<p class="meta">${i.by?`${esc(uname(i.by))}が登録`:'最初のデータとして登録'}${i.at?`・${esc(rel(i.at))}`:''}${i.upd?`　最終更新 ${esc(rel(i.upd))}`:''}</p>
+<section style="margin-top:28px;max-width:820px"><h2 style="margin-bottom:6px">${q?'回答':'コメント'}（${cs.length}）</h2>
+${cs.length?cs.map(c=>`<div class="cm${i.best===c.id?' best':''}"><div class="cmh"><b>${esc(uname(c.by))}</b><span class="num">${esc(rel(c.at))}</span>${i.best===c.id?'<span class="chip s3">いちばん良い回答</span>':''}
+${canPick&&c.by!==i.by?(i.best===c.id?`<button class="btn ghost sm" data-act="unbest">解決を取り消す</button>`:`<button class="btn ghost sm" data-act="best" data-id="${esc(c.id)}">この回答で解決にする</button>`):''}
+${c.by===S.me?`<button class="btn ghost sm danger" data-act="cdel" data-id="${esc(c.id)}">削除</button>`:''}</div><div class="txt">${linkify(c.text)}</div></div>`).join(''):`<p class="empty">${q?'まだ回答はありません。':'まだコメントはありません。'}</p>`}
+<label class="fl" style="margin-top:12px">${q?'回答を書く':'コメントを書く'}<textarea id="cmt" style="min-height:90px" placeholder="${q?'回答や心当たりを書いてください':'進み具合、差し戻し、決まったことなど'}">${esc(S.cdraft)}</textarea></label>
+<div class="saverow"><button class="btn pri" data-act="comment">${q?'回答する':'コメントする'}</button><span style="flex:1"></span><button class="btn danger" data-act="del">この課題を削除</button></div></section>`;
+}
+
+/* ---------- S-inの条件 ---------- */
+function vSin(s){
+  const cs=condsSorted(),done=cs.filter(c=>c.done).length;
+  const opt=S.issues.slice().sort((a,b)=>a.no-b.no);
+  return `<h1>S-inの条件　<span class="num">${done}/${cs.length}</span> そろった</h1>
+<div class="panel sec"><label class="fl">S-inとは、何がそろった状態か（ひとことで）<textarea id="sinDef" style="min-height:70px">${esc(S.edit==='sinDef'?S.editVal:s.sinDef||'')}</textarea></label><div class="row" style="margin-top:8px"><button class="btn sm" data-act="sindef">保存する</button></div></div>
+${cs.map((c,k)=>{const p=prog(c);const all=p.n&&p.d===p.n;return`<div class="panel cond">
+<div class="condh"><input type="checkbox" data-act="ctoggle" data-id="${esc(c.id)}"${c.done?' checked':''} aria-label="そろった"><div><input id="ct-${esc(c.id)}" data-ct="${esc(c.id)}" value="${esc(c.title)}" aria-label="条件の名前" style="font-weight:700"><div class="meter"><i style="width:${p.pct}%"></i></div></div><span class="cp num">${p.d}/${p.n} 完了</span></div>
+${all&&!c.done?`<p class="hint" style="color:var(--ok);font-weight:700">つないだ課題はすべて完了しました。確かめてチェックを付けてください。</p>`:''}
+<div class="links">${p.xs.map(i=>`<div class="lk"><span class="key num">${esc(key(i))}</span><a href="#${esc(key(i))}">${esc(i.title)}</a>${statChip(i.status)}<button class="btn ghost sm" data-act="unlink" data-id="${esc(c.id)}" data-i="${esc(i.id)}" aria-label="つなぎを外す">外す</button></div>`).join('')||'<p class="empty">つないだ課題はまだありません。</p>'}</div>
+<div class="row" style="margin-top:10px"><select data-link="${esc(c.id)}" aria-label="課題をつなぐ"><option value="">＋ 課題をつなぐ…</option>${opt.filter(i=>!(c.issues||[]).includes(i.id)).map(i=>`<option value="${esc(i.id)}">${esc(key(i))} ${esc(i.title)}</option>`).join('')}</select>
+<button class="btn sm" data-act="cup" data-id="${esc(c.id)}"${k===0?' disabled':''} aria-label="上へ">↑</button><button class="btn sm" data-act="cdown" data-id="${esc(c.id)}"${k===cs.length-1?' disabled':''} aria-label="下へ">↓</button><button class="btn sm danger" data-act="cdelc" data-id="${esc(c.id)}">削除</button></div></div>`}).join('')}
+<div class="panel"><h3>条件を足す</h3><div class="row"><input id="ncond" placeholder="例：注文が来たら納められる"><button class="btn pri" data-act="cadd">足す</button></div></div>`;
+}
+
+/* ---------- サービス内容 ---------- */
+function vService(s){
+  const c=s.content||{};
+  const sec=(k,label,val,extra)=>S.edit===k?`<div class="panel sec"><h2>${esc(label)}</h2><textarea id="ed-${esc(k)}" style="margin-top:8px">${esc(S.editVal)}</textarea><div class="row" style="margin-top:8px"><button class="btn pri sm" data-act="ed-save" data-id="${esc(k)}">保存する</button><button class="btn sm" data-act="ed-cancel">やめる</button></div></div>`
+  :`<div class="panel sec"><div class="ph"><h2>${esc(label)}</h2><span class="row">${extra?`<button class="btn ghost sm danger" data-act="ex-del" data-id="${esc(k.slice(3))}">欄を消す</button>`:''}<button class="btn sm" data-act="ed" data-id="${esc(k)}">編集</button></span></div>${k==='overview'&&/^https:\/\//.test(s.linkUrl||'')?`<p><a href="${esc(s.linkUrl)}" target="_blank" rel="noopener">説明用ページを開く（プランの数値・シナリオ・決裁項目はこちらが正）</a></p>`:''}${val?`<div class="txt">${linkify(val)}</div>`:'<p class="empty">まだ書かれていません。</p>'}</div>`;
+  return `<h1>${esc(s.name)}のサービス内容</h1><p class="hint" style="margin:-6px 0 16px">決まったことを残す場所です。数値や決裁項目は説明用ページが正で、ここには概要だけを書きます。</p>
+${FIELDS.map(([k,l])=>sec(k,l,c[k])).join('')}
+${(s.extra||[]).map(x=>sec('ex-'+x.id,x.label,x.text,true)).join('')}
+<div class="panel"><h3>欄を足す</h3><div class="row"><input id="nex" placeholder="欄の名前（例：よくある質問）"><button class="btn" data-act="ex-add">足す</button></div></div>`;
+}
+
+/* ---------- 設定 ---------- */
+function listEditor(name,label,items,ph){
+  return `<section class="panel sec"><h2>${label}</h2><div class="chips">${(items||[]).map((x,k)=>`<span class="pill">${esc(x)}<button data-act="li-del" data-id="${name}" data-k="${k}" aria-label="${esc(x)}を消す">×</button></span>`).join('')||'<span class="empty">まだありません。</span>'}</div><div class="row"><input id="nl-${name}" placeholder="${ph}"><button class="btn sm" data-act="li-add" data-id="${name}">足す</button></div></section>`;
+}
+function vSetup(s){
+  const ms=members();
+  return `<h1>設定</h1>
+<section class="panel sec"><h2>${esc(s.name)}の基本</h2>
+<div class="grid" style="margin-top:10px;gap:12px">
+<label class="fl">サービス名<input id="st-name" value="${esc(s.name)}"></label>
+<label class="fl">課題番号の記号（英字）<input id="st-key" value="${esc(s.key)}" pattern="[A-Za-z]+"></label>
+<label class="fl">S-in日<input id="st-sin" type="date" value="${esc(s.sinDate||'')}"></label>
+<label class="fl">いまのフェーズ<select id="st-phase">${opts(PHASES.map((p,k)=>[k,p]),+s.phase||0)}</select></label>
+<label class="fl">説明用ページのリンク（https://…）<input id="st-link" value="${esc(s.linkUrl||'')}" inputmode="url"></label>
+</div><div class="row" style="margin-top:12px"><button class="btn pri" data-act="st-save">保存する</button></div></section>
+<section class="panel sec"><h2>メンバー</h2><p class="hint">担当に選べる人です。自分の名前の行で「自分としてつなぐ」を押すと、自分宛ての動きに印が付きます。</p>
+${ms.map(m=>`<div class="mem"><span><b>${esc(m.name)}</b> <span class="hint" style="display:inline">${m.uid?(m.uid===S.me?'あなたとつないであります':'つないであります'):'まだつないでいません'}</span></span>${m.uid===S.me?`<button class="btn sm" data-act="m-unlink" data-id="${esc(m.k)}">つなぎを外す</button>`:`<button class="btn sm" data-act="m-link" data-id="${esc(m.k)}"${!S.me?' disabled':''}>自分としてつなぐ</button>`}<button class="btn sm danger" data-act="m-del" data-id="${esc(m.k)}" aria-label="${esc(m.name)}を消す">消す</button></div>`).join('')}
+<div class="row" style="margin-top:10px"><input id="nm" placeholder="名前（例：佐藤）"><button class="btn sm" data-act="m-add">足す</button></div></section>
+${listEditor('cats','カテゴリ',s.cats,'カテゴリの名前')}
+${listEditor('metrics','月ごとの数字の項目（運用の画面で使います）',s.metrics,'例：受注件数')}
+<section class="panel sec"><h2>サービスを追加する</h2><p class="hint">追加したサービスは、上の切り替えから選べます。</p>${svcForm()}</section>
+<section class="panel sec"><h2>控えを取る</h2><p class="hint">すべてのサービスの課題・コメント・条件・最近の動きを、JSONで書き出します。</p><div class="row" style="margin-top:8px"><button class="btn" data-act="export">JSONで書き出す</button></div>
+${S.exportText?`<textarea id="exportBox" readonly style="margin-top:10px;font-size:13px">${esc(S.exportText)}</textarea><div class="row" style="margin-top:8px"><button class="btn sm" data-act="copy">コピーする</button></div>`:''}</section>`;
+}
+
+/* ---------- 操作 ---------- */
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(S.tt);S.tt=setTimeout(()=>el.classList.remove('on'),3200)}
+function ask(msg,fn){S.confirm={msg,fn};render();setTimeout(()=>{const b=$('#cfNo');if(b)b.focus()})}
+const val=id=>{const el=document.getElementById(id);return el?el.value.trim():''};
+const svcRef=()=>S.db.doc('services/'+S.sid);
+function norm(v){const o=Object.assign({},v);o.status=+o.status||0;o.phase=+o.phase||0;o.hours=o.hours===''||o.hours==null?null:+o.hours;o.title=String(o.title||'').trim();return o}
+const cur=()=>{const r=route();return r.v==='issue'?S.issues.find(x=>x.no===r.no):null};
+const A={
+  open:id=>{location.hash=id},
+  async create(){
+    const v=norm(S.draft.v);if(!v.title){toast('件名を入れてください');$('#e-title').focus();return}
+    const no=S.issues.reduce((m,i)=>Math.max(m,i.no||0),0)+1,now=Date.now();
+    const doc=Object.assign(v,{no,by:S.me||'',at:now,upd:now,best:''});
+    let ref;if(await W(async()=>{ref=await col('issues').add(doc)},'登録しました')){
+      log('create',Object.assign({id:ref.id},doc),'',{toK:doc.assignee&&doc.assignee!=='all'?doc.assignee:''});
+      S.draft=null;location.hash=key(doc);
+    }
+  },
+  async save(){
+    const i=cur();if(!i)return;const v=norm(S.draft.v);if(!v.title){toast('件名を入れてください');return}
+    const ch={},parts=[];
+    for(const k of EDIT){const a=i[k]??(k==='status'||k==='phase'?0:k==='hours'?null:''),b=v[k];if(String(a??'')!==String(b??'')){ch[k]=b;parts.push(k==='status'?`状態を「${STATUS[b]}」に`:k==='assignee'?`担当を「${mname(b)}」に`:k==='due'?`期限を${md(b)||'なし'}に`:LABEL[k])}}
+    if(!parts.length){S.draft.dirty=false;render();return}
+    ch.upd=Date.now();
+    if(await W(()=>col('issues').doc(i.id).update(ch),'保存しました')){
+      log('status' in ch&&parts.length===1?'status':'update',Object.assign({},i,{title:v.title}),parts.join('、'),{toK:'assignee' in ch&&ch.assignee!=='all'?ch.assignee:''});
+      S.draft.dirty=false;render();
+    }
+  },
+  async comment(){
+    const i=cur(),t=S.cdraft.trim();if(!i||!t){toast('書いてから押してください');return}
+    if(await W(()=>col('comments').add({issue:i.id,text:t,by:S.me||'',at:Date.now()}))){
+      S.cdraft='';render();
+      log('comment',i,t.length>60?t.slice(0,60)+'…':t,{toK:i.assignee&&i.assignee!=='all'?i.assignee:'',toU:i.by&&i.by!==S.me?i.by:''});
+      col('issues').doc(i.id).update({upd:Date.now()}).catch(()=>{});
+    }
+  },
+  async best(id){const i=cur();const c=S.comments.find(x=>x.id===id);if(i&&await W(()=>col('issues').doc(i.id).update({best:id,status:3,upd:Date.now()}),'解決にしました'))log('resolve',i,'',{toU:c&&c.by||''})},
+  async unbest(){const i=cur();if(i&&await W(()=>col('issues').doc(i.id).update({best:'',status:1,upd:Date.now()}),'解決を取り消しました'))log('update',i,'解決を取り消した')},
+  cdel(id){ask('このコメントを削除しますか？',async()=>{const i=cur();if(await W(()=>col('comments').doc(id).delete(),'削除しました'))log('delete',null,`${i?key(i)+' ':''}のコメントを削除`)})},
+  del(){const i=cur();if(!i)return;ask(`${key(i)}「${i.title}」を削除しますか？コメントも一緒に消えます。`,async()=>{
+    const cs=S.comments.filter(c=>c.issue===i.id);
+    if(await W(async()=>{for(const c of cs)await col('comments').doc(c.id).delete();await col('issues').doc(i.id).delete();
+      for(const c of S.conds.filter(c=>(c.issues||[]).includes(i.id)))await col('conds').doc(c.id).update({issues:c.issues.filter(x=>x!==i.id)})},'削除しました')){log('delete',i,'');S.draft=null;location.hash='list'}})},
+  'cf-yes':async()=>{const f=S.confirm&&S.confirm.fn;S.confirm=null;render();if(f)await f()},
+  'cf-no':()=>{S.confirm=null;render()},
+  'f-clear':()=>{S.f=Object.assign(S.f,{type:'',status:'open',as:'',cat:'',phase:'',q:''});ls('f',S.f);render()},
+  async 'svc-add'(){
+    const name=val('nsName'),k=val('nsKey').toUpperCase();
+    if(!name||!/^[A-Z]+$/.test(k)){toast('サービス名と、英字の記号を入れてください');return}
+    const id=k.toLowerCase()+'-'+rid().slice(0,4);
+    if(await W(()=>S.db.doc('services/'+id).set({name,key:k,sinDate:'',phase:0,sinDef:'',members:svc()?members():[],cats:[],metrics:[],linkUrl:'',content:{},extra:[],at:Date.now()}),'追加しました')){switchSvc(id);location.hash='setup'}
+  },
+  async sindef(){const v=val('sinDef');if(await W(()=>svcRef().update({sinDef:v}),'保存しました'))log('cond',null,'S-inとは何かを更新')},
+  async ctoggle(id,el){const c=S.conds.find(x=>x.id===id);if(!c)return;const on=el.checked;if(await W(()=>col('conds').doc(id).update({done:on})))log('cond',null,`「${c.title}」を${on?'そろった':'まだ'}にした`);else el.checked=!on},
+  async unlink(id,el){const c=S.conds.find(x=>x.id===id);if(c)await W(()=>col('conds').doc(id).update({issues:(c.issues||[]).filter(x=>x!==el.dataset.i)}))},
+  async cadd(){const t=val('ncond');if(!t)return;const o=S.conds.reduce((m,c)=>Math.max(m,c.order||0),0)+1;if(await W(()=>col('conds').add({title:t,order:o,done:false,issues:[]}),'足しました'))log('cond',null,`「${t}」を足した`)},
+  cdelc(id){const c=S.conds.find(x=>x.id===id);if(c)ask(`条件「${c.title}」を削除しますか？つないだ課題は消えません。`,async()=>{if(await W(()=>col('conds').doc(id).delete(),'削除しました'))log('cond',null,`「${c.title}」を削除した`)})},
+  cup:id=>swap(id,-1),cdown:id=>swap(id,1),
+  ed(id){S.edit=id;const s=svc();S.editVal=id.startsWith('ex-')?((s.extra||[]).find(x=>x.id===id.slice(3))||{}).text||'':(s.content||{})[id]||'';render();setTimeout(()=>{const t=document.getElementById('ed-'+id);if(t)t.focus()})},
+  'ed-cancel':()=>{S.edit=null;render()},
+  async 'ed-save'(id){
+    const s=svc(),v=document.getElementById('ed-'+id).value;let ok,label;
+    if(id.startsWith('ex-')){const ex=(s.extra||[]).map(x=>x.id===id.slice(3)?Object.assign({},x,{text:v}):x);label=(ex.find(x=>x.id===id.slice(3))||{}).label;ok=await W(()=>svcRef().update({extra:ex}),'保存しました')}
+    else{label=(FIELDS.find(f=>f[0]===id)||[])[1];ok=await W(()=>svcRef().update({content:{[id]:v}}),'保存しました')}
+    if(ok){S.edit=null;render();log('service',null,`「${label}」を更新`)}
+  },
+  async 'ex-add'(){const l=val('nex');if(!l)return;const ex=[...(svc().extra||[]),{id:rid(),label:l,text:''}];if(await W(()=>svcRef().update({extra:ex}),'欄を足しました'))log('service',null,`欄「${l}」を足した`)},
+  'ex-del'(id){const x=(svc().extra||[]).find(e=>e.id===id);if(x)ask(`欄「${x.label}」を消しますか？書いた内容も消えます。`,async()=>{if(await W(()=>svcRef().update({extra:svc().extra.filter(e=>e.id!==id)}),'消しました'))log('service',null,`欄「${x.label}」を消した`)})},
+  async 'st-save'(){
+    const k=val('st-key').toUpperCase(),link=val('st-link');
+    if(!val('st-name')||!/^[A-Z]+$/.test(k)){toast('サービス名と、英字の記号を入れてください');return}
+    if(link&&!/^https:\/\//.test(link)){toast('リンクは https:// で始まるものにしてください');return}
+    if(await W(()=>svcRef().update({name:val('st-name'),key:k,sinDate:val('st-sin'),phase:+val('st-phase'),linkUrl:link}),'保存しました'))log('setup',null,'基本の設定を変更')
+  },
+  async 'm-add'(){const n=val('nm');if(!n)return;if(await W(()=>svcRef().update({members:[...members(),{k:rid().slice(0,6),name:n,uid:''}]})))log('setup',null,`メンバー「${n}」を足した`)},
+  async 'm-link'(id){const ms=members().map(m=>m.k===id?Object.assign({},m,{uid:S.me}):m.uid===S.me?Object.assign({},m,{uid:''}):m);await W(()=>svcRef().update({members:ms}),'つなぎました')},
+  async 'm-unlink'(id){await W(()=>svcRef().update({members:members().map(m=>m.k===id?Object.assign({},m,{uid:''}):m)}),'外しました')},
+  'm-del'(id){const m=members().find(x=>x.k===id);if(m)ask(`メンバー「${m.name}」を消しますか？担当になっている課題は「（不明）」と表示されます。`,async()=>{if(await W(()=>svcRef().update({members:members().filter(x=>x.k!==id)}),'消しました'))log('setup',null,`メンバー「${m.name}」を消した`)})},
+  async 'li-add'(name){const v=val('nl-'+name);if(!v)return;const xs=svc()[name]||[];if(xs.includes(v)){toast('同じ名前があります');return}if(await W(()=>svcRef().update({[name]:[...xs,v]})))log('setup',null,`${name==='cats'?'カテゴリ':'数字の項目'}「${v}」を足した`)},
+  async 'li-del'(name,el){const xs=svc()[name]||[];const v=xs[+el.dataset.k];if(await W(()=>svcRef().update({[name]:xs.filter((_,k)=>k!==+el.dataset.k)})))log('setup',null,`${name==='cats'?'カテゴリ':'数字の項目'}「${v}」を消した`)},
+  async export(){
+    toast('書き出しています…');
+    const out={exportedAt:new Date().toISOString(),services:[]};
+    try{for(const s of S.services){const o=Object.assign({},s);for(const n of['issues','comments','conds','acts']){const q=await S.db.collection('services/'+s.id+'/'+n).get();o[n]=q.docs.map(d=>Object.assign({id:d.id},d.data()))}out.services.push(o)}}catch(e){toast('書き出せませんでした');return}
+    const txt=JSON.stringify(out,null,2);
+    const dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null;
+    if(dl){try{await dl.save({filename:'S-in管理_'+today()+'.json',data:txt});toast('書き出しました');return}catch(e){}}
+    S.exportText=txt;render();toast('下の欄に書き出しました。コピーして保存してください');
+  },
+  async copy(){try{await navigator.clipboard.writeText(S.exportText);toast('コピーしました')}catch{const t=$('#exportBox');t.select();toast('選択しました。Ctrl+Cでコピーしてください')}}
+};
+async function swap(id,dir){const cs=condsSorted(),k=cs.findIndex(c=>c.id===id),o=cs[k+dir];if(!o)return;const a=cs[k];await W(async()=>{await col('conds').doc(a.id).update({order:o.order||0});await col('conds').doc(o.id).update({order:a.order||0})})}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
+  if(b.tagName==='TR'&&e.target.closest('a'))return;
+  if(b.type==='checkbox'){A[b.dataset.act]&&A[b.dataset.act](b.dataset.id,b,e);return}
+  e.preventDefault();const f=A[b.dataset.act];if(f)f(b.dataset.id,b,e);
+});
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.dataset.f!=null){S.f[t.dataset.f]=t.value;ls('f',S.f);render();return}
+  if(t.dataset.d&&S.draft){S.draft.v[t.dataset.d]=t.value;
+    if(t.dataset.d==='type'){S.draft.dirty=true;render();return}
+    if(!S.draft.dirty&&S.draft.id!=='new'){S.draft.dirty=true;const b=$('#saveBtn');if(b)b.disabled=false;const m=$('#dirtyMark');if(m)m.textContent='保存していない変更があります'}
+    S.draft.dirty=true;return}
+  if(t.id==='cmt'){S.cdraft=t.value;return}
+  if(S.edit&&t.id==='ed-'+S.edit){S.editVal=t.value;return}
+  if(t.id==='sinDef'){S.edit='sinDef';S.editVal=t.value}
+});
+document.addEventListener('change',async e=>{
+  const t=e.target;
+  if(t.id==='svcSel'){switchSvc(t.value);location.hash='home';render();return}
+  if(t.dataset.link&&t.value){const c=S.conds.find(x=>x.id===t.dataset.link);if(c)await W(()=>col('conds').doc(c.id).update({issues:[...(c.issues||[]),t.value]}));return}
+  if(t.dataset.ct){const c=S.conds.find(x=>x.id===t.dataset.ct),v=t.value.trim();if(c&&v&&v!==c.title&&await W(()=>col('conds').doc(c.id).update({title:v}),'保存しました'))log('cond',null,`「${c.title}」を「${v}」に直した`)}
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&S.confirm){S.confirm=null;render()}
+  if(e.key==='Enter'&&!e.isComposing&&e.target.tagName==='INPUT'){const m={nsName:'svc-add',nsKey:'svc-add',ncond:'cadd',nex:'ex-add',nm:'m-add','nl-cats':'li-add','nl-metrics':'li-add'}[e.target.id];if(m){e.preventDefault();A[m](e.target.id.startsWith('nl-')?e.target.id.slice(3):undefined)}}
+  if((e.ctrlKey||e.metaKey)&&e.key==='s'&&S.draft&&S.draft.dirty){e.preventDefault();A[S.draft.id==='new'?'create':'save']()}
+});
+addEventListener('hashchange',()=>{S.draft=null;S.edit=null;S.cdraft='';S.exportText='';render();scrollTo(0,0)});
+
+/* ---------- お試し表示（手元でファイルを開いたときだけ） ---------- */
+function mockDb(){
+  let store={};try{store=JSON.parse(localStorage.getItem('sin.mock')||'{}')}catch{}
+  const subs=new Set(),persist=()=>{try{localStorage.setItem('sin.mock',JSON.stringify(store))}catch{}},fire=()=>{persist();setTimeout(()=>subs.forEach(f=>f()))};
+  const clone=o=>JSON.parse(JSON.stringify(o)),meta={fromCache:false,hasPendingWrites:false};
+  const snap=p=>({id:p.split('/').pop(),exists:p in store,data:()=>p in store?clone(store[p]):undefined,metadata:meta});
+  const merge=(a,b)=>{for(const k in b){if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])&&a[k]&&typeof a[k]==='object')merge(a[k],b[k]);else a[k]=b[k]}return a};
+  const dref=p=>({id:p.split('/').pop(),path:p,get:async()=>snap(p),set:async d=>{store[p]=clone(d);fire()},update:async d=>{if(!(p in store))throw{code:'invalid_argument'};merge(store[p],clone(d));fire()},delete:async()=>{delete store[p];fire()},onSnapshot:n=>{const f=()=>n(snap(p));subs.add(f);setTimeout(f);return()=>subs.delete(f)},collection:c=>cref(p+'/'+c)});
+  const query=(p,w,ob,lim)=>{const run=()=>{const depth=p.split('/').length+1;let ds=Object.keys(store).filter(k=>k.startsWith(p+'/')&&k.split('/').length===depth).map(snap);for(const[f,op,v]of w)ds=ds.filter(d=>op==='=='?d.data()[f]===v:true);ds.sort((a,b)=>a.id.localeCompare(b.id));if(ob)ds.sort((a,b)=>((a.data()[ob[0]]??0)-(b.data()[ob[0]]??0))*(ob[1]==='desc'?-1:1));if(lim)ds=ds.slice(0,lim);return{docs:ds,size:ds.length,empty:!ds.length,docChanges:()=>[],metadata:meta}};
+    return{where:(f,op,v)=>query(p,[...w,[f,op,v]],ob,lim),orderBy:(f,d)=>query(p,w,[f,d||'asc'],lim),limit:n=>query(p,w,ob,n),get:async()=>run(),onSnapshot:n=>{const f=()=>n(run());subs.add(f);setTimeout(f);return()=>subs.delete(f)}}};
+  const cref=p=>Object.assign(query(p,[],null,0),{path:p,doc:id=>dref(p+'/'+(id||rid())),add:async d=>{const r=dref(p+'/'+rid());await r.set(d);return r}});
+  window.__seed=obj=>{store=Object.assign({},obj);fire()};
+  return{doc:dref,collection:cref};
+}
+
+async function boot(){
+  render();
+  const c=window.claude;
+  if(c&&c.use){
+    const[db,user]=await Promise.all([c.use('db'),c.use('user')]);
+    S.db=db;S.user=user;
+    if(user){try{S.me=await user.id()}catch{}try{if(await user.can('data.write')===false)S.ro=true}catch{}}
+  }
+  if(!S.db&&/^(file:|http:\/\/(localhost|127\.0\.0\.1)[:/])/.test(location.href)){
+    S.db=mockDb();S.mock=true;S.me='local-me';
+    S.user={profiles:async ids=>Object.fromEntries(ids.map(i=>[i,{name:'メンバー（お試し）'}]))};
+  }
+  if(!S.db){S.nodb=true;render();return}
+  subServices();
+}
+boot();
+}
+</script>
+</body>
+</html>
